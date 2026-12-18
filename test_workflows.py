@@ -11,7 +11,7 @@ class Tests(unittest.TestCase):
     def setUp(self):
         t = tempfile.TemporaryDirectory()
         self.addCleanup(t.cleanup)
-        env = patch.dict(os.environ, {}, clear=True)
+        env = patch.dict(os.environ, {"AI_PROVIDER":"off"}, clear=True)
         env.start()
         self.addCleanup(env.stop)
         home = patch.object(w, "HOME", Path(t.name))
@@ -208,6 +208,7 @@ class Tests(unittest.TestCase):
                 c.execute("select attachment from mail").fetchone()[0].startswith(b"PK")
             )
 
+    @patch.dict(os.environ, AI_PROVIDER="local")
     def test_vision(self):
         with patch.object(
             p,

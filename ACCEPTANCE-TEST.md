@@ -19,3 +19,7 @@ Enter a synthetic receipt dated in the previous calendar month. Approve it and w
 The unit tests mock outbound calls. A successful API response does not prove inbox delivery.
 
 For inbound, run the [signed-message check](INBOUND-EMAIL.md) separately. The automated tests use temporary signing keys and simulated DNS and HTTP. Only a real provider trial can verify your public proxy, sender and DNS.
+
+## Verify resumed AI behaviour
+
+Use [AI.md](AI.md) to create a separate local workspace. Photograph a synthetic receipt showing Paper Store, 2031-03-08, reference PS-4, subtotal CAD 40.00, HST 5.20 and total paid CAD 45.20. Repeat with a scan-only PDF. Check the extracted figures and reference, then verify that Excel excludes unapproved entries. Try a second receipt with just a dollar sign and no local clues. Expect a currency review. Repeat with a different model only if approved. Compare the decisions and evidence. Wording may vary. Record the provider, model and any discrepancy.

@@ -1,6 +1,8 @@
 """Receipt intake, review, Excel export and monthly delivery."""
 
 import io, json, re, os
+from intelligence import TEXT, FLAG, choices, obj, mode
+from threading import Lock
 from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -18,7 +20,92 @@ FIELDS = [
     "category",
     "reference",
     "notes",
+    "subtotal",
+    "document_type",
+    "payment_status",
+    "due_date",
+    "purchase_order",
+    "tax_breakdown",
+    "discount",
+    "shipping",
+    "amount_paid",
+    "balance_due",
+    "currency_basis",
+    "currency_evidence",
+    "evidence",
 ]
+
+
+MONEY = (
+    "total",
+    "tax",
+    "subtotal",
+    "discount",
+    "shipping",
+    "amount_paid",
+    "balance_due",
+)
+PDF_LOCK = Lock()
+SCHEMA = obj(
+    **{
+        k: TEXT
+        for k in FIELDS
+        if k
+        not in {
+            "category",
+            "notes",
+            "currency_basis",
+            "document_type",
+            "payment_status",
+        }
+    },
+    document_type=choices("invoice", "receipt", "credit_note", "other"),
+    payment_status=choices("paid", "unpaid", "unknown"),
+    currency_basis=choices("explicit", "inferred", "ambiguous", "unidentified"),
+    needs_review=FLAG,
+)
+TASK = """Read the whole document visually and extract one transaction. Merchant is the vendor.
+Transcribe document-level amounts as decimal strings such as 7.91 without symbols.
+Distinguish total from subtotal, tax, payments and outstanding balance. Capture tax labels, rates
+and amounts in tax_breakdown. Keep the purchase order separate from the receipt or invoice reference.
+Record the issue date and due date separately in ISO format. Never assume an invoice is paid.
+Include an exact short quote for the total in evidence. Use the transaction currency, ignoring conversions.
+Quote the printed currency clues in currency_evidence. An explicit ISO code or unique symbol is strongest.
+Infer only from a local merchant address AND matching local tax evidence. A dollar sign by itself is
+ambiguous: leave currency empty. Flag multiple documents, conflicts and unreadable values for review."""
+
+
+def png(image):
+    buf = io.BytesIO()
+    image.thumbnail((1800, 1800))
+    image.convert("RGB").save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def pictures(data, ext):
+    try:
+        if ext == "pdf":
+            import pypdfium2 as pdf
+
+            with PDF_LOCK, pdf.PdfDocument(data) as doc:
+                check(1 <= len(doc) <= 12, "Limit PDFs to twelve pages.")
+                pages = []
+                for n in range(len(doc)):
+                    page = doc[n]
+                    bitmap = page.render(scale=min(2, 1500 / max(page.get_size())))
+                    pages.append(png(bitmap.to_pil()))
+                    bitmap.close()
+                    page.close()
+                return pages
+        from PIL import Image, ImageOps
+
+        with Image.open(io.BytesIO(data), formats=("PNG", "JPEG")) as photo:
+            check(photo.width * photo.height <= 28000000, "Resize the photo.")
+            return [png(ImageOps.exif_transpose(photo))]
+    except Exception:
+        raise ValueError(
+            "Could not render document. Use 1–12 PDF pages or a PNG/JPEG up to 28 MP."
+        ) from None
 
 
 def valid(data):
@@ -29,9 +116,9 @@ def valid(data):
             and data["merchant"]
             and re.fullmatch(r"[A-Z]{3}", data["currency"])
             and all(
-                re.fullmatch(r"-?\d{1,12}(?:\.\d{1,2})?", data[k])
-                for k in ["total", "tax"]
-                if data[k] or k == "total"
+                re.fullmatch(r"-?\d{1,12}(?:\.\d{1,4})?", data[k])
+                for k in MONEY
+                if data.get(k) or k == "total"
             )
         )
     except (ValueError, TypeError):
@@ -39,6 +126,58 @@ def valid(data):
 
 
 def extract(text, image):
+    if mode() != "off":
+        ai = suggest(TASK, text, image or [], schema=SCHEMA)
+        out = {k: ai.get(k, "").strip()[:240] for k in FIELDS}
+        out["currency"] = out["currency"].upper()
+        clues = out["currency_evidence"] or out["evidence"]
+        basis = out["currency_basis"]
+        if (
+            basis in {"ambiguous", "unidentified"}
+            or (
+                basis == "inferred"
+                and (len(clues.strip()) < 8 or not re.search(r"[A-Za-z]", clues))
+            )
+            or (
+                basis == "explicit"
+                and "$" in clues
+                and not re.search(r"[A-Za-z]{1,3}\s*\$|\b[A-Z]{3}\b", clues)
+            )
+        ):
+            out["currency"] = ""
+        if (
+            image is None
+            and "$" in text
+            and out["currency"]
+            and out["currency"] not in text.upper()
+            and basis == "explicit"
+            and not re.search(r"(?:US|CA|C|AU|NZ)\$", text)
+        ):
+            out["currency"] = ""
+        flags = []
+        for k in MONEY:
+            amount = out[k].replace(",", "")
+            if amount and not re.fullmatch(r"-?\d{1,12}(?:\.\d{1,4})?", amount):
+                flags.append("Check " + k)
+                amount = ""
+            out[k] = amount
+        dates = re.findall(r"\b\d{4}-\d\d-\d\d\b", text)
+        if dates and out["date"] not in dates:
+            out["date"] = dates[0] if len(dates) == 1 else ""
+            flags.append("Check printed date")
+        if not out["currency"]:
+            flags.append("Confirm currency")
+            if "$" in clues:
+                out["currency_basis"] = "ambiguous"
+        if ai.get("needs_review"):
+            flags.append("Check against source")
+        if all(out[k] for k in ("subtotal", "tax", "total")) and not (
+            out["discount"] or out["shipping"]
+        ):
+            if Decimal(out["subtotal"]) + Decimal(out["tax"]) != Decimal(out["total"]):
+                flags.append("Subtotal and tax differ from total")
+        out["notes"] = " · ".join(flags)
+        return out
     out = {}
     for k in FIELDS:
         m = re.search(r"(?im)^" + k + r"[ \t]*[:=][ \t]*(.+)$", text)
@@ -54,14 +193,6 @@ def extract(text, image):
         m = re.search(pattern, text)
         if m and (not out[k] or k == "total"):
             out[k] = m[1].replace(",", "")
-    ai = suggest(
-        "Transcribe the supplier, receipt date, printed currency code, final total and sales tax into JSON keys merchant, date, currency, total, tax, category, reference. ISO dates and decimal strings. Leave missing facts blank. A dollar sign alone does not identify a currency.",
-        text,
-        image,
-    )
-    for k in FIELDS:
-        if not out[k] and isinstance(ai.get(k), (str, int, float)):
-            out[k] = str(ai[k])[:160]
     out["currency"] = out["currency"].upper()
     return out
 
@@ -81,13 +212,13 @@ def add(c, b, name):
 
         try:
             reader = PdfReader(io.BytesIO(b))
-            text = "\n".join(page.extract_text() or "" for page in reader.pages[:10])[
+            text = "\n".join(page.extract_text() or "" for page in reader.pages[:12])[
                 :40000
             ]
         except Exception:
             raise ValueError("Unreadable PDF. Use a plain text export.") from None
-    image = b if ext in ("jpg", "png", "jpeg") else None
-    data = extract(text, image)
+    image = pictures(b, ext) if ext != "txt" and mode() != "off" else None
+    data = extract(text[:6000] if image else text, image)
     c.execute(
         "insert into items values(?,?,?,?,?,?,?,?)",
         (
@@ -149,7 +280,7 @@ def export(c, month):
     w = Workbook()
     s = w.active
     s.title = "Expenses"
-    s.append([x.title() for x in FIELDS])
+    s.append([x.replace("_", " ").title() for x in FIELDS])
     for r in c.execute(
         "select extra from items where state='Approved' and due like ? order by due",
         (month + "%",),
@@ -157,8 +288,8 @@ def export(c, month):
         data = json.loads(r[0])
         vals = []
         for k in FIELDS:
-            v = data[k]
-            if k in ("total", "tax") and v:
+            v = data.get(k, "")
+            if k in MONEY and v:
                 v = Decimal(v)
             elif v.startswith(("=", "+", "-", "@")):
                 v = "'" + v
@@ -166,7 +297,7 @@ def export(c, month):
         s.append(vals)
     s.freeze_panes = "A2"
     s.auto_filter.ref = s.dimensions
-    for col in "ABCDEFGH":
+    for col in "ABCDEFGHIJKLMNOPQRSTU":
         s.column_dimensions[col].width = 23
     buf = io.BytesIO()
     w.save(buf)

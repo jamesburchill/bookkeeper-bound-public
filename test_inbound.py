@@ -22,7 +22,7 @@ class Inbound(unittest.TestCase):
         self.recipient = "inbox@example.invalid"
         secret = "a" * 40
         self.enterContext(patch.dict(os.environ, dict(
-            INBOX=str(self.folder), POSTMARK_INBOUND="yes", POSTMARK_WEBHOOK_PASSWORD=secret,
+            AI_PROVIDER="off", INBOX=str(self.folder), POSTMARK_INBOUND="yes", POSTMARK_WEBHOOK_PASSWORD=secret,
             POSTMARK_RECIPIENT=self.recipient, ALLOWED_SENDER="owner@example.invalid",
         ), clear=True))
         self.enterContext(patch.object(w, "HOME", self.folder.parent))

@@ -27,3 +27,6 @@ Review upstream notices for the exact files before redistributing wheels or imag
 | [typing_extensions 4.16.0](https://pypi.org/project/typing_extensions/4.16.0/) | PSF-2.0 |
 | [waitress 3.0.2](https://pypi.org/project/waitress/3.0.2/) | Zope Public License |
 | [Werkzeug 3.1.9](https://pypi.org/project/Werkzeug/3.1.9/) | BSD-3-Clause |
+
+- [Pillow 12.3.0](https://pypi.org/project/pillow/12.3.0/) — MIT-CMU.
+- [pypdfium2 5.15.2](https://pypi.org/project/pypdfium2/5.15.2/) — Apache-2.0 or BSD-3-Clause for the helpers. Retain bundled PDFium and third-party notices if redistributing binaries.

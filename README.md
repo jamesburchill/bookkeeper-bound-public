@@ -6,9 +6,13 @@ A self-hosted, single-owner edition for people who want to run the software them
 
 ![Expense ledger with four synthetic records](website/desktop.png)
 
-## How it works without AI
+## 1.0.0-rc.4 · Resuming the original AI logic
 
-Label matching reads receipt fields from pasted text and the text layer of PDFs. You review the amounts and approve rows. The app writes those rows to Excel. Enter image-only receipts manually or use an optional local vision model.
+This release resumes the preliminary logic developed for Bookkeeper Bound before the public editions. The first public releases emphasized a model-free demonstration. In a normal workspace, AI once again performs the interpretation. A vision model reads receipt photos, invoices and scanned PDFs. It separates the amount charged, tax, payments and outstanding balance. You check the evidence before exporting approved expenses to Excel.
+
+Local inference is the default. You can select a compatible cloud model without changing the code or choose a limited manual mode. The synthetic demo remains model-free.
+
+**[Start local AI or configure cloud inference](AI.md)** · [Cloud setup prompt](AI-CLOUD-ENABLEMENT-PROMPT.md)
 
 ## Check your installation and choose email options
 
@@ -16,19 +20,13 @@ Mail starts in local preview. No model, account, public endpoint or mail token i
 
 [Acceptance test](ACCEPTANCE-TEST.md) · [Postmark setup](POSTMARK-SETUP.md) · [Mail setup prompt](AI-POSTMARK-ENABLEMENT-PROMPT.md) · [Inbound email](INBOUND-EMAIL.md)
 
-## Choose how AI is used
-
-- **Default · no model.** Enter and review expenses, read text PDFs and export approved records to Excel. Leave `OLLAMA_MODEL` unset. No cloud AI account or key is needed.
-- **Optional local AI.** A local model can suggest missing receipt fields. For PNG and JPEG files, select a model that supports images. After the demo, follow [Configuration](CONFIGURATION.md) to select a compatible, locally installed Ollama model. Check that it runs on your machine without remote inference. Unset `OLLAMA_MODEL` and restart to switch AI off.
-- **Optional cloud customization.** The supplied app has no cloud AI switch. Use the [cloud AI enablement prompt](AI-CLOUD-ENABLEMENT-PROMPT.md) with a coding assistant to adapt your own copy. Review what would leave your machine and what it would cost before enabling anything.
-
 Your installation assistant is separate from the running app. A hosted assistant may receive what you share with it. Use synthetic records and keep real data and keys outside its workspace. Optional email delivery is a separate choice.
 
 ## Install with your AI assistant
 
 Open this folder in your coding assistant. Give it [the setup prompt](AI-SETUP-PROMPT.md) and review its plan. Keep the generated key out of chat.
 
-## Local installation
+## Local installation and offline demo
 
 Use Python 3.13, pip, an IANA time-zone database and a current browser on macOS or Linux. Python packages require internet access on first installation or a prepared wheel directory. Use a new folder outside any live service. Run these commands from the repository root in a new terminal with no integration settings.
 
@@ -50,7 +48,7 @@ Open Pine & Finch, compare the original with the proposed amount and approve it.
 
 ## Your first input
 
-Paste labelled fields or upload a PDF, PNG, JPEG, signed .eml or text file. Confirm the details before export.
+Upload a receipt photo or PDF, paste a transaction or import a signed message. Open the original alongside the proposed fields.
 
 ```text
 Merchant: Juniper Press
@@ -59,13 +57,13 @@ Currency: CAD
 Total: 51.40
 ```
 
-Import labelled text, a text PDF, a PNG or JPEG, or signed mail with up to twelve supported attachments. Plain text and the first ten PDF pages are read locally. Scanned PDFs need an external text conversion or a separate image upload. Use a vision-capable local model with images, or enter fields by hand. No amount is automatically approved. Supply ISO dates and explicit three-letter currency codes. The ledger keeps currencies separate without conversion. Review tax, decimal precision and all extracted values. Edit any approved row to correct it.
+The model receives PNG or JPEG images normalized to PNG, rendered PDF pages with up to 6,000 characters of extracted text, or receipt text. Use one transaction per file. Keep photos below 28 megapixels and PDFs to 12 pages. Split long or dense scans. Review every field, especially currency, dates, subtotal, tax, discounts, shipping and payment status. A review flag can identify conflicting amounts or weak currency evidence. A missing flag does not guarantee correctness. Amounts support up to four decimal places. Check currency precision before export.
 
 Export produces an XLSX file of approved entries. At the first scheduler check with eligible records for the previous calendar month, the app queues one workbook link. This uses the expense date. It does not resend for late approvals. For a corrected export use /expenses.xlsx?month=YYYY-MM after unlocking. ATTACH_WORKBOOK=yes attaches the monthly snapshot to the owner's email instead of relying on the link alone. Leave it off unless the recipient accepts irrevocable copies. This edition does not manage bookkeeper invitations or deliver to a list.
 
 ## Operating costs and limits
 
-Use your own machine and storage. Optional costs include hosting, backups, mail routing, Postmark messages and model hardware or electricity. The local preview sends nothing. The app runs only while the process and computer are awake. It has no public network hardening or multi-user administration. Keep separate users in isolated operating-system accounts and separate workspaces.
+Use your own machine and storage. Optional costs include cloud inference, hosting, backups, mail routing, Postmark messages and model hardware or electricity. The local preview sends nothing. The app runs only while the process and computer are awake. It has no public network hardening or multi-user administration. Keep separate users in isolated operating-system accounts and separate workspaces.
 
 ## Operator guide
 

@@ -40,3 +40,7 @@ Visit the same local URL while the app is running. Keep the init output private.
 [Acceptance test](ACCEPTANCE-TEST.md) · [Postmark setup](POSTMARK-SETUP.md) · [Mail setup prompt](AI-POSTMARK-ENABLEMENT-PROMPT.md) · [Inbound email](INBOUND-EMAIL.md)
 
 Use the native installation for mail integrations. Leave integrations off during the demo.
+
+## Run with AI
+
+A vision model reads receipt photos, invoices and scanned PDFs. It separates the amount charged, tax, payments and outstanding balance. You check the evidence before exporting approved expenses to Excel. Start a separate native workspace with the [inference guide](AI.md). The demo and supplied Compose setup use manual mode. Existing operators should review the [upgrade notes](CHANGELOG.md) before importing new files.
