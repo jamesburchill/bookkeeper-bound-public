@@ -1,0 +1,4 @@
+Merchant: Juniper Press
+Date: 2026-10-12
+Currency: CAD
+Total: 51.40

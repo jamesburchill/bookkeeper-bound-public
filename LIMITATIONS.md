@@ -1,0 +1,7 @@
+# Limits
+
+Import labelled text, a text PDF, a PNG or JPEG, or signed mail with up to twelve supported attachments. Plain text and the first ten PDF pages are read locally. Scanned PDFs need an external text conversion or a separate image upload. Use a vision-capable local model with images, or enter fields by hand. No amount is automatically approved. Supply ISO dates and explicit three-letter currency codes. The ledger keeps currencies separate without conversion. Review tax, decimal precision and all extracted values. Edit any approved row to correct it.
+
+Export produces an XLSX file of approved entries. At the first scheduler check with eligible records for the previous calendar month, the app queues one workbook link. This uses the expense date. It does not resend for late approvals. For a corrected export use /expenses.xlsx?month=YYYY-MM after unlocking. ATTACH_WORKBOOK=yes attaches the monthly snapshot to the owner's email instead of relying on the link alone. Leave it off unless the recipient accepts irrevocable copies. This edition does not manage bookkeeper invitations or deliver to a list.
+
+One operator per instance. The dashboard shows the latest 500 entries and 25 outbox items. This is a local tool without high availability, a managed mailbox, automatic migrations or guaranteed delivery. Large batches, hostile inputs and public internet deployment are outside the tested scope.
