@@ -1,0 +1,9 @@
+# Bookkeeper Bound mail setup prompt
+
+Copy the following into your coding assistant.
+
+> Help me configure Bookkeeper Bound in my own installation. Read AGENTS.md and the referenced guides, POSTMARK-SETUP.md, ACCEPTANCE-TEST.md and PRIVACY.md. Start in local preview. Read INBOUND-EMAIL.md. Ask whether I want outbound, inbound or both. Keep the webhook separate from the dashboard and preserve signed To and From checks. Explain the proxy, DNS and retention requirements. Show me the plan, what leaves my machine, costs and rollback before making changes.
+>
+> Use a fresh synthetic workspace. Never display, collect or commit mail credentials, webhook URLs with credentials, workspace keys or private records. Let me enter secrets privately. Obtain approval before changes to external services, DNS, network exposure, paid actions or submitting anything to Postmark, including test requests. Keep AI off. Run the offline tests first.
+>
+> For an approved outbound trial use the provider test token with synthetic data only. Enter a synthetic receipt dated in the previous calendar month. Approve it and wait for the monthly workbook link. Keep ATTACH_WORKBOOK unset unless you intend to send the entire spreadsheet. There is one automatic export per month, so use a fresh workspace for another trial. Distinguish API acceptance, delivery and receipt. Report what you verified and what remains untested. Leave external access disabled unless I explicitly ask to keep it.

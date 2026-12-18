@@ -28,3 +28,9 @@ Ollama is optional. Use locally installed weights whose licence and data handlin
 Import labelled text, a text PDF, a PNG or JPEG, or signed mail with up to twelve supported attachments. Plain text and the first ten PDF pages are read locally. Scanned PDFs need an external text conversion or a separate image upload. Use a vision-capable local model with images, or enter fields by hand. No amount is automatically approved. Supply ISO dates and explicit three-letter currency codes. The ledger keeps currencies separate without conversion. Review tax, decimal precision and all extracted values. Edit any approved row to correct it.
 
 Export produces an XLSX file of approved entries. At the first scheduler check with eligible records for the previous calendar month, the app queues one workbook link. This uses the expense date. It does not resend for late approvals. For a corrected export use /expenses.xlsx?month=YYYY-MM after unlocking. ATTACH_WORKBOOK=yes attaches the monthly snapshot to the owner's email instead of relying on the link alone. Leave it off unless the recipient accepts irrevocable copies. This edition does not manage bookkeeper invitations or deliver to a list.
+
+## Guided setup
+
+Mail starts in local preview. No model, account, public endpoint or mail token is needed for the demo. You can enable outbound delivery, inbound signed email or both independently.
+
+[Acceptance test](ACCEPTANCE-TEST.md) · [Postmark setup](POSTMARK-SETUP.md) · [Mail setup prompt](AI-POSTMARK-ENABLEMENT-PROMPT.md) · [Inbound email](INBOUND-EMAIL.md)

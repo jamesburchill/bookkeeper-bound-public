@@ -6,6 +6,16 @@ A self-hosted, single-owner edition for people who want to run the software them
 
 ![Expense ledger with four synthetic records](website/desktop.png)
 
+## How it works without AI
+
+Label matching reads receipt fields from pasted text and the text layer of PDFs. You review the amounts and approve rows. The app writes those rows to Excel. Enter image-only receipts manually or use an optional local vision model.
+
+## Check your installation and choose email options
+
+Mail starts in local preview. No model, account, public endpoint or mail token is needed for the demo. You can enable outbound delivery, inbound signed email or both independently.
+
+[Acceptance test](ACCEPTANCE-TEST.md) · [Postmark setup](POSTMARK-SETUP.md) · [Mail setup prompt](AI-POSTMARK-ENABLEMENT-PROMPT.md) · [Inbound email](INBOUND-EMAIL.md)
+
 ## Choose how AI is used
 
 - **Default · no model.** Enter and review expenses, read text PDFs and export approved records to Excel. Leave `OLLAMA_MODEL` unset. No cloud AI account or key is needed.
